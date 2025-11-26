@@ -7,8 +7,28 @@ do
 	case $var in
 		"Create DB")
 			read -p "Enter name of DB: " name
-			if [[ -d ./$name ]]; then
+			keywords=("insert" "select" "delete" "drop" "list" "create" "connect" "update" "table" "order" "group" "where" "from" "join" "user")
+			name_l=$(echo "$name" | tr '[:upper:]' '[:lower:]')
+			keyword_found=0
+			for i in "${keywords[@]}"; do
+				if [[ "$name_l" == "$i" ]]; then
+					keyword_found=1
+					break
+				fi
+			done
+			if [[ $keyword_found -eq 1 ]]; then
+				echo "$name is reserved keyword"
+			elif [[ -z "$name" ]]; then
+				echo "name cannot be empty or just spaces."
+				continue	
+			elif [[ -d ./$name ]]; then
 				echo "$name is already existed"
+			elif [[ "$name" =~ [^a-zA-Z0-9_] ]]; then
+  				echo "$name cannot contain special characters."
+			elif [[ "$name" =~ \  ]]; then
+				echo "$name cannot contain space"
+			elif [[ "$name" =~ ^[0-9] ]]; then
+				echo "$name cannot start with number"
 			else
 				mkdir $name
 				echo "$name db is created successfully"
@@ -21,7 +41,9 @@ do
 
 		"Drop DB")
 			read -p "Enter name of DB: " name
-			if [[ -d ./$name ]]; then
+			if [[ -z "$name" ]]; then
+				echo "name cannot be empty or just spaces."
+			elif [[ -d ./$name ]] ; then
 				rm -r $name
 				echo "$name DB is removed successfully"
 			else
@@ -31,7 +53,9 @@ do
 
 		"Connect DB")
 			read -p "Enter name of DB to connect: " name
-			if [[ -d ./$name ]]; then
+			if [[ -z "$name" ]]; then
+				echo "name cannot be empty or just spaces."		  		
+			elif [[ -d ./$name ]];then 
 				cd $name
 				echo "Connected to DB $name Successfully."
                 
@@ -41,24 +65,39 @@ do
 					case $var in
 						"Create Table in $name")
 							# Get table name
+							check_table=0
 							while true; do
-								read -p "Enter table name : " table_name
+								read -p "Enter table name & if you want to leave enter 0 : " table_name
+								if [[ "$table_name" == 0 ]]; then
+									check_table=1
+									break
+								fi
+								# check for empty
+								if [[ -z "$table_name" ]]; then
+									echo "name cannot be empty or just spaces."
+									continue
+								fi
+								# check for existing table
 								if [[ -f ./$table_name ]]; then
 									echo "$table_name is already existed"
 									continue
 								fi
+								# check for special characters
 								if [[ "$table_name" =~ [^a-zA-Z0-9_] ]]; then
   									echo "$table_name cannot contain special characters."
     								continue
 								fi
+								# check for space
 								if [[ "$table_name" =~ \  ]]; then
 									echo "$table_name cannot contain space"
 									continue
 								fi
+								# check for starting with number
 								if [[ "$table_name" =~ ^[0-9] ]]; then
 									echo "$table_name cannot start with number"
 									continue
 								fi
+								# check for reserved  keywords
 								keywords=("insert" "select" "delete" "drop" "list" "create" "connect" "update" "table" "order" "group" "where" "from" "join" "user")
 								table_l=$(echo "$table_name" | tr '[:upper:]' '[:lower:]')
 								keyword_found=0
@@ -77,7 +116,12 @@ do
 								break
 							done
 
-							# Get columns
+							# leave table creation
+							if [[ $check_table -eq 1 ]]; then
+								continue
+							fi
+
+							# Get columns and it's types
 							while true; do
 								read -p "Enter number of columns :" num_col
 								if ! [[ "$num_col" =~ ^[0-9]+$ ]] || [[ "$num_col" -lt 1 ]]; then
@@ -85,6 +129,7 @@ do
 									continue
 								fi
 								declare -a columns=()
+								declare -a col_types=()
 								for (( i=0; i<$num_col; i++ )); do
 									while true; do
 										read -p "Enter column $((i+1)) name : " col_name
@@ -98,6 +143,11 @@ do
 										done
 										if [[ $exists -eq 1 ]]; then
 											echo "$col_name is already existed"
+											continue
+										fi
+										# check for empty
+										if [[ -z "$col_name" ]]; then
+											echo "name cannot be empty or just spaces."
 											continue
 										fi
 										# check for special characters
@@ -121,7 +171,7 @@ do
 										keyword_found=0
 										for k in "${keywords[@]}"; do
 											if [[ "$col_l" == "$k" ]]; then
-												echo "$col_name contains reserved keyword: $i"
+												echo "$col_name contains reserved keyword: $k"
 												keyword_found=1
 												break
 											fi
@@ -130,24 +180,20 @@ do
 											continue
 										fi
 										columns+=("$col_name")
+										# Get column type
+										while true; do
+											read -p "Enter type of column ${columns[i]} (int/string/double/boolean) : " col_type
+											if [[ "$col_type" != "int" && "$col_type" != "string" && "$col_type" != "double"  && "$col_type" != "boolean" ]]; then
+												echo "int/string/double/boolean are the only accepted types"
+												continue
+											fi
+											col_types+=("$col_type")
+											break
+										done
 										break
 									done
 								done
 								break
-							done
-
-							# Get column types
-							declare -a col_types=()
-							for (( i=0; i<$num_col; i++ )); do
-								while true; do
-									read -p "Enter type of column ${columns[i]} (int/string) : " col_type
-									if [[ "$col_type" != "int" && "$col_type" != "string" ]]; then
-										echo "int or string only"
-										continue
-									fi
-									col_types+=("$col_type")
-									break
-								done
 							done
 
 							# Get primary key
