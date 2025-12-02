@@ -46,32 +46,25 @@ check_column_type(){
         declare -i flag=0
         table_name=$1
         col_name=$2
-        value=$3
+        value="${@:3}"
 
         datatype=$(awk -F: -v col="$col_name" '{if(col==$1) print $2}' ${table_name}.metadata)
-
-	if [[ $datatype = "int" && $value =~ ^[0-9]+$ ]]
+	value=$(echo "$value" | xargs)
+	if [[ "$datatype" == "int" ]]
 	then
-		flag=1
-	elif [[ $datatype = "string" ]]
+		if [[ "$value" =~ ^[0-9]+$ ]]
+		then
+			flag=1
+		else
+			flag=0
+		fi
+	elif [[ "$datatype" == "string" ]]
 	then
 		flag=1
 	else
 		flag=0
 	fi
 	echo $flag
-        #if [[ $datatype == "int" ]]
-        #then
-        #        if [[ $value =~ ^[0-9]+$ ]]
-        #        then
-        #                flag=1
-        #        else
-        #                flag=0
-        #        fi
-        #else
-        #        flag=-1
-        #fi
-        #echo $flag
 }
 
 #####
@@ -395,7 +388,7 @@ do
                                                                         	        continue
 
                                                                         	fi
-										check_cols+=("$col_name")
+										#check_cols+=("$col_name")
 
 
 										read -p "Enter value for the column: " value
@@ -409,6 +402,7 @@ do
                                                                                         	#logic of insertion
 												row_data[$check_col]=$value
                                                                                         	echo "data inserted successfully."
+												check_cols+=("$col_name")
                                                                                 	else
                                                                                         	echo "duplicated data; primary key constraint violation, try again"
 												i=$((i-1))
@@ -468,88 +462,22 @@ do
 
 						"update $name")
 							echo omar
-							read -p "Enter name of table: " table_name
+#:							read -p "Enter name of table: " table_name
+#
+#
+ #                                                       if ! [[ -f ./$table_name ]]
+  #                                                      then
 
-
-                                                        if ! [[ -f ./$table_name ]]
-                                                        then
-                                                                echo "There is no table with that name"
-                                                                continue
-                                                        fi
-							
-
-							declare -i rows=$(wc -l ${table_name}.metadata | cut -d' ' -f1)
-
- 							row_data=()
-                                                        data=()
-                                                        check_cols=()
-                                                        for((i=0;i<$rows;i++))
-                                                        do
-								read -p "Enter name of column$((i+1)): " col_name
-                                                                exist_col=0
-                                                                check_col=$(check_column_name $table_name $col_name)
-
-                                                                if [[ $check_col -ge 0 ]]
-                                                                then
-
-                                                                for item in "${check_cols[@]}"
-                                                                do
-									if [[ "$item" == "$col_name" ]]
-                                                                        then
-										exist_col=1
-                                                                                break
-                                                                        fi
-                                                                done
-                                                                        if [[ $exist_col -eq 1 ]]
-                                                                        then
-                                                                                echo "This column alredy has been inserted, try another col"
-                                                                                i=$((i-1))
-                                                                                continue
-                                                                        fi
-                                                                        check_cols+=("$col_name")
-
-
-                                                                        read -p "Enter value for the column: " value
-                                                                        check_dtype=$(check_column_type $table_name $col_name $value)
-                                                                        if [[ $check_dtype -eq 1 ]]
-									then
-									       	#check primary key
-                                                                                check_pk=$(check_primary_key $table_name $i $value)
-                                                                                if [[ $check_pk -eq 0 || $check_pk -eq -1 ]]
-                                                                                then
-											#logic of insertion
-                                                                                        row_data[$check_col]=$value
-                                                                                        echo "data inserted successfully."
-                                                                                else
-                                                                                        echo "duplicated data; primary key constraint violation, try again"
-                                                                                        i=$((i-1))
-                                                                                fi
-                                                                        else
-                                                                                echo "wrong datatype, try again"
-                                                                                i=$((i-1))
-                                                                        fi
-                                                                else
-                                                                        echo "There is no column with name, try again"
-                                                                        i=$((i-1))
-                                                                fi
-                                                        done
-
-                                                        for val in ${row_data[@]}
-                                                        do
-                                                               data+=("${val}:")
-                                                        done
-							 	
-
-							read "Do you want to add condition(yes/no?) " flag
-							if [[ $flag =~ ^[yY][eE][sS]$ ]]
-                                                        then
-							else
-								#logic to go 
+#							read "Do you want to add condition(yes/no?) " flag
+#							if [[ $flag =~ ^[yY][eE][sS]$ ]]
+ #                                                       then
+#							else
+#								#logic to go 
 								#echo ${data[@]} >> ${table_name}
-							fi
-                                                        data=()
-                                                        row_data=()
-							check_cols=()
+#							fi
+  #                                                      data=()
+ #                                                       row_data=()
+#							check_cols=()
 
 
 
