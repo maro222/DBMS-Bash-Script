@@ -117,8 +117,9 @@ check_column_name(){
 }
 
 
-
-cd $HOME/project/DBMS
+HOME_DIR="$HOME/project/DBMS"
+mkdir -p "$HOME_DIR"
+cd "$HOME_DIR"
 
 select var in "Create DB" "List DB" "Connect DB" "Drop DB" "Exit"
 do
@@ -638,14 +639,27 @@ do
 
 							read -p "Enter column names you want to update separated by space:col1 col2 ... " -a cols_array
 							declare -a col_indices=()
+							declare -a used_columns=()  
+							
 							for col in "${cols_array[@]}"; do
-								col_index=$(check_column_name $table_name $col)
+    
+								for used in "${used_columns[@]}"; do
+									if [[ "$used" == "$col" ]]; then
+										echo "You entered '$col' more than once!"
+										continue 3
+									fi
+								done
+
+								used_columns+=("$col")
+
+								col_index=$(check_column_name "$table_name" "$col")
 								if [[ $col_index -ge 0 ]]; then
 									col_indices+=("$((col_index+1))")
 								else
-									echo "column $col does not exist in the table please enter valid column name and in valid format"
+									echo "Column '$col' does not exist in the table."
 									continue 2
 								fi
+
 							done
 
 							declare -a col_val=()
