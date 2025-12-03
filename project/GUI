@@ -1018,6 +1018,7 @@ while true; do
 				zenity --question --title="Exit" --text="Are you sure you want to exit?"
 				if [[ $? -eq 0 ]]; then
 					zenity --info --title="DBMS" --text="Exiting..."
+                    cd ..
 					break
 				else
 					zenity --info --title="DBMS" --text="Exit cancelled."
