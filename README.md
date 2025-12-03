@@ -8,4 +8,4 @@ Th e project is in folder project whic has :
 3) inside DBMS will be the databases (other directories)
 4) inside each database its tables and metadata file wich will have data about primary key and other constraints if needed
 
-  ### note handling adding DBMS folder with tables will be done manually as github cannot accept empty folder or i lack skills of using it
+  ### note : GUI file is the project with GUI and w-gui is the project without gui on terminal
