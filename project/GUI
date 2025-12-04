@@ -6,8 +6,15 @@ check_primary_key(){
         table_name=$1  # name f able
         #col_name=$2    # name of column
         index=$2       # number/index of column
-        value=$3
+        value="${@:3}"
         flag=0
+
+	if [[ -z "$value" ]]
+	then
+                zenity --error --title="Invalid value" --text="$value name cannot be empty or just spaces."
+		echo 1
+		return 0
+	fi
 
         if [[ $2 =~ ^[0-9]+$ ]]
         then
@@ -381,7 +388,7 @@ while true; do
 											for ((i=0;i<$rows;i++)); do
 												col_name=$(zenity --entry --title="Drop DB" --text="Enter name of column  $((i+1)) : ") 
 												exist_col=0
-												check_col=$(check_column_name $table_name $col_name)
+												check_col=$(check_column_name "$table_name" "$col_name")
 
 												if [[ $check_col -ge 0 ]]; then
 													for item in "${check_cols[@]}"; do
@@ -398,13 +405,13 @@ while true; do
 													fi
 
 													value=$(zenity --entry --title="Drop DB" --text="Enter value for the column: ") 
-													check_dtype=$(check_column_type $table_name $col_name $value)
+													check_dtype=$(check_column_type "$table_name" "$col_name" "$value")
 													if [[ $check_dtype -eq 1 ]]; then
 														# check primary key
-														check_pk=$(check_primary_key $table_name $check_col $value)
+														check_pk=$(check_primary_key "$table_name" "$check_col" "$value")
 														if [[ $check_pk -eq 0 || $check_pk -eq -1 ]]; then
 															# logic of insertion
-															row_data[$check_col]=$value
+															row_data["$check_col"]="$value"
 															zenity --info --title="DBMS" --text="data inserted successfully."
 															check_cols+=("$col_name")
 														else
@@ -421,7 +428,8 @@ while true; do
 												fi
 											done
 										
-											for val in ${row_data[@]}; do
+											for val in "${row_data[@]}"; do
+												echo "$val"
 												data+=("${val}:")
 											done
 											echo ${data[@]} >> ${table_name}
@@ -435,10 +443,10 @@ while true; do
 											for ((i=0;i<$rows;i++)); do
 												value=$(zenity --entry --title="DBMS" --text="Enter value for the column: ") 
 												datatype=$(sed -n "$((i+1))p" "${table_name}.metadata" | cut -d':' -f2)
-												check_dtype=$(check_datatype_with_order $datatype $value)
+												check_dtype=$(check_datatype_with_order "$datatype" "$value")
 												if [[ $check_dtype -ne 0 ]]; then
 													# check primary key
-													check_pk=$(check_primary_key $table_name $i $value)
+													check_pk=$(check_primary_key "$table_name" "$i" "$value")
 													if [[ $check_pk -eq 0 || $check_pk -eq -1 ]]; then
 														# logic of insertion
 														value=$(echo "$value" | xargs)
@@ -1018,7 +1026,7 @@ while true; do
 				zenity --question --title="Exit" --text="Are you sure you want to exit?"
 				if [[ $? -eq 0 ]]; then
 					zenity --info --title="DBMS" --text="Exiting..."
-                    cd ..
+					cd ..
 					break
 				else
 					zenity --info --title="DBMS" --text="Exit cancelled."
